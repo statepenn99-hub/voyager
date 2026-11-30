@@ -1,0 +1,102 @@
+# ==========================================
+# 1. Secrets, Credentials & AI Agent Configs
+# ==========================================
+.env
+.env.*
+*.env
+!.env.example
+!.env.sample
+!.env.template
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+token.json
+serviceAccountKey*.json
+*-firebase-adminsdk-*.json
+
+.agents/
+.gemini/
+.claude/settings.local.json
+*mcp_config*.json
+
+# ==========================================
+# 2. Cloud Hosting & Local Platform State
+# ==========================================
+.vercel
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+.netlify/
+.wrangler/
+
+# ==========================================
+# 3. Node.js / React / Vite / Next.js
+# ==========================================
+node_modules/
+dist/
+dist-ssr/
+build/
+out/
+.next/
+.vite/
+.turbo/
+.cache/
+coverage/
+*.tsbuildinfo
+
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ==========================================
+# 4. Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# ==========================================
+# 5. Android / Mobile (Kotlin / Gradle / iOS)
+# ==========================================
+.gradle/
+local.properties
+*.apk
+*.aab
+DerivedData/
+*.xcuserstate
+
+# ==========================================
+# 6. OS & Editor Files (Mac / Windows / Linux)
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini
+
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~
