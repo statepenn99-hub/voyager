@@ -1,2 +1,2 @@
-# project-starter
-Starter files and settings when creating a new repo
+# Voyager Antigravity Codelab
+Build a video game with Antigravity tutorial
