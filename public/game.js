@@ -14,6 +14,10 @@
   const BOOST_MULTIPLIER = 2;
   const BRAKE_MULTIPLIER = 0.5;
   const STAR_CONNECT_RADIUS = 24;
+  const MOBILE_SPEED_MULTIPLIER = 0.5;
+  const MOBILE_TARGET_SCALE = 1.15;
+  const MOBILE_MEDIA_QUERY =
+    '(max-width: 900px), (hover: none) and (pointer: coarse), (max-width: 1024px) and (max-height: 520px) and (orientation: landscape)';
   const SHIP_MARGIN_X = 24;
   const SHIP_TOP_MARGIN = 92;
   const SHIP_BOTTOM_MARGIN = 24;
@@ -194,6 +198,15 @@
   const startBtn = document.getElementById('start-btn');
   const retryBtn = document.getElementById('retry-btn');
   const continueBtn = document.getElementById('continue-btn');
+  const touchDpad = document.getElementById('touch-dpad');
+  const touchBoostBtn = document.getElementById('touch-boost-btn');
+  const touchBrakeBtn = document.getElementById('touch-brake-btn');
+  const dpadButtons = {
+    up: touchDpad ? touchDpad.querySelector('[data-dir="up"]') : null,
+    down: touchDpad ? touchDpad.querySelector('[data-dir="down"]') : null,
+    left: touchDpad ? touchDpad.querySelector('[data-dir="left"]') : null,
+    right: touchDpad ? touchDpad.querySelector('[data-dir="right"]') : null,
+  };
 
   // Game State
   let gameState = STATES.START;
@@ -217,6 +230,17 @@
 
   const keysDown = new Set();
   let shiftHeld = false;
+  const touchInput = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    boost: false,
+    brake: false,
+  };
+  let dpadPointerId = null;
+  const boostPointers = new Set();
+  const brakePointers = new Set();
   let particles = [];
   const bgStars = createBackgroundStars(130);
 
@@ -251,6 +275,11 @@
   function setGameState(nextState) {
     gameState = nextState;
     window.Voyager.state = nextState;
+    document.body.dataset.gameState = nextState;
+
+    if (nextState !== STATES.PLAYING) {
+      clearTouchInputs();
+    }
 
     const screens = [
       [startScreen, nextState === STATES.START],
@@ -288,7 +317,7 @@
     sy = clamp(sy, SHIP_TOP_MARGIN + 12, canvas.height - SHIP_BOTTOM_MARGIN - 12);
 
     // Ensure spawn isn't accidentally inside the star's collect radius
-    if (Math.hypot(sx - firstStar.x, sy - firstStar.y) < STAR_CONNECT_RADIUS + 20) {
+    if (Math.hypot(sx - firstStar.x, sy - firstStar.y) < getStarConnectRadius() + 20) {
       sx = clamp(firstStar.x - 75, SHIP_MARGIN_X + 12, canvas.width - SHIP_MARGIN_X - 12);
       sy = clamp(firstStar.y + 65, SHIP_TOP_MARGIN + 12, canvas.height - SHIP_BOTTOM_MARGIN - 12);
     }
@@ -359,12 +388,97 @@
     return Math.max(min, Math.min(max, value));
   }
 
+  function isMobileMode() {
+    if (document.body.classList.contains('has-touch')) {
+      return true;
+    }
+    return typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+  }
+
+  function getTargetScale() {
+    return isMobileMode() ? MOBILE_TARGET_SCALE : 1;
+  }
+
+  function getStarConnectRadius() {
+    return STAR_CONNECT_RADIUS * getTargetScale();
+  }
+
   function isBoostActive() {
-    return shiftHeld || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+    return shiftHeld || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') || touchInput.boost;
   }
 
   function isBrakeActive() {
-    return keysDown.has('KeyZ');
+    return keysDown.has('KeyZ') || touchInput.brake;
+  }
+
+  function syncTouchButtonsUI() {
+    Object.keys(dpadButtons).forEach((dir) => {
+      const btn = dpadButtons[dir];
+      if (btn) {
+        btn.classList.toggle('is-active', Boolean(touchInput[dir]));
+      }
+    });
+    if (touchBoostBtn) {
+      touchBoostBtn.classList.toggle('is-active', touchInput.boost);
+    }
+    if (touchBrakeBtn) {
+      touchBrakeBtn.classList.toggle('is-active', touchInput.brake);
+    }
+  }
+
+  function clearTouchInputs() {
+    dpadPointerId = null;
+    boostPointers.clear();
+    brakePointers.clear();
+    touchInput.up = false;
+    touchInput.down = false;
+    touchInput.left = false;
+    touchInput.right = false;
+    touchInput.boost = false;
+    touchInput.brake = false;
+    syncTouchButtonsUI();
+  }
+
+  function updateDpadFromPoint(clientX, clientY) {
+    if (!touchDpad) return;
+    const rect = touchDpad.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+
+    touchInput.up = false;
+    touchInput.down = false;
+    touchInput.left = false;
+    touchInput.right = false;
+
+    if (dist >= 10) {
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg >= -22.5 && deg < 22.5) {
+        touchInput.right = true;
+      } else if (deg >= 22.5 && deg < 67.5) {
+        touchInput.down = true;
+        touchInput.right = true;
+      } else if (deg >= 67.5 && deg < 112.5) {
+        touchInput.down = true;
+      } else if (deg >= 112.5 && deg < 157.5) {
+        touchInput.down = true;
+        touchInput.left = true;
+      } else if (deg >= 157.5 || deg < -157.5) {
+        touchInput.left = true;
+      } else if (deg >= -157.5 && deg < -112.5) {
+        touchInput.up = true;
+        touchInput.left = true;
+      } else if (deg >= -112.5 && deg < -67.5) {
+        touchInput.up = true;
+      } else if (deg >= -67.5 && deg < -22.5) {
+        touchInput.up = true;
+        touchInput.right = true;
+      }
+    }
+
+    syncTouchButtonsUI();
   }
 
   function emitParticles(x, y, color, count, speedScale = 2.2) {
@@ -441,13 +555,13 @@
       return;
     }
 
-    // 8-Way Direct ship physics
+    // 8-Way Direct ship physics (keyboard arrows + touch D-pad)
     let dx = 0;
     let dy = 0;
-    if (keysDown.has('ArrowLeft')) dx -= 1;
-    if (keysDown.has('ArrowRight')) dx += 1;
-    if (keysDown.has('ArrowUp')) dy -= 1;
-    if (keysDown.has('ArrowDown')) dy += 1;
+    if (keysDown.has('ArrowLeft') || touchInput.left) dx -= 1;
+    if (keysDown.has('ArrowRight') || touchInput.right) dx += 1;
+    if (keysDown.has('ArrowUp') || touchInput.up) dy -= 1;
+    if (keysDown.has('ArrowDown') || touchInput.down) dy += 1;
 
     if (dx !== 0 || dy !== 0) {
       const length = Math.hypot(dx, dy);
@@ -455,6 +569,9 @@
       const ny = dy / length;
 
       let speed = BASE_SPEED;
+      if (isMobileMode()) {
+        speed *= MOBILE_SPEED_MULTIPLIER;
+      }
       if (isBoostActive()) {
         speed *= BOOST_MULTIPLIER;
       }
@@ -480,7 +597,7 @@
     const targetStar = constellation.stars[nextStarIndex];
     if (targetStar) {
       const dist = Math.hypot(ship.x - targetStar.x, ship.y - targetStar.y);
-      if (dist <= STAR_CONNECT_RADIUS) {
+      if (dist <= getStarConnectRadius()) {
         emitParticles(targetStar.x, targetStar.y, '#00f0ff', 16, 2.8);
         emitParticles(targetStar.x, targetStar.y, '#ffd447', 8, 2.0);
         score += 100;
@@ -613,8 +730,9 @@
 
       ctx.save();
       if (isTarget) {
+        const targetScale = getTargetScale();
         const pulse = 1 + 0.22 * Math.sin(nowSec * 6.5);
-        const outerRadius = 18 * pulse;
+        const outerRadius = 18 * targetScale * pulse;
 
         // Pulsing beacon rings
         ctx.strokeStyle = '#ffd447';
@@ -631,7 +749,7 @@
         ctx.rotate(nowSec * 1.8);
         ctx.strokeStyle = '#ff2ebd';
         ctx.lineWidth = 2;
-        const r = 24;
+        const r = 24 * targetScale;
         for (let q = 0; q < 4; q += 1) {
           ctx.rotate(Math.PI / 2);
           ctx.beginPath();
@@ -645,7 +763,7 @@
         ctx.shadowColor = '#ffd447';
         ctx.shadowBlur = 16;
         ctx.beginPath();
-        ctx.arc(star.x, star.y, 7.5, 0, Math.PI * 2);
+        ctx.arc(star.x, star.y, 7.5 * targetScale, 0, Math.PI * 2);
         ctx.fill();
 
         // Clear NEXT label
@@ -653,7 +771,7 @@
         ctx.font = 'bold 11px "Courier New", monospace';
         ctx.fillStyle = '#ffd447';
         ctx.textAlign = 'center';
-        ctx.fillText('NEXT', star.x, star.y - 28);
+        ctx.fillText('NEXT', star.x, star.y - Math.round(28 * targetScale));
       } else if (isConnected) {
         ctx.fillStyle = '#00f0ff';
         ctx.shadowColor = '#00f0ff';
@@ -940,7 +1058,78 @@
   window.addEventListener('blur', () => {
     keysDown.clear();
     shiftHeld = false;
+    clearTouchInputs();
   });
+
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      document.body.classList.add('has-touch');
+    }
+  }, { passive: true });
+
+  if (touchDpad) {
+    touchDpad.addEventListener('pointerdown', (e) => {
+      if (gameState !== STATES.PLAYING) return;
+      e.preventDefault();
+      dpadPointerId = e.pointerId;
+      try {
+        touchDpad.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore if pointer capture isn't supported
+      }
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+
+    touchDpad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dpadPointerId || gameState !== STATES.PLAYING) return;
+      e.preventDefault();
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+
+    const releaseDpadPointer = (e) => {
+      if (e.pointerId !== dpadPointerId) return;
+      dpadPointerId = null;
+      touchInput.up = false;
+      touchInput.down = false;
+      touchInput.left = false;
+      touchInput.right = false;
+      syncTouchButtonsUI();
+    };
+
+    touchDpad.addEventListener('pointerup', releaseDpadPointer);
+    touchDpad.addEventListener('pointercancel', releaseDpadPointer);
+    touchDpad.addEventListener('lostpointercapture', releaseDpadPointer);
+  }
+
+  function bindHoldButton(btn, pointerSet, key) {
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
+      if (gameState !== STATES.PLAYING) return;
+      e.preventDefault();
+      pointerSet.add(e.pointerId);
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore if pointer capture isn't supported
+      }
+      touchInput[key] = true;
+      syncTouchButtonsUI();
+    });
+
+    const release = (e) => {
+      if (!pointerSet.has(e.pointerId)) return;
+      pointerSet.delete(e.pointerId);
+      touchInput[key] = pointerSet.size > 0;
+      syncTouchButtonsUI();
+    };
+
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+  }
+
+  bindHoldButton(touchBoostBtn, boostPointers, 'boost');
+  bindHoldButton(touchBrakeBtn, brakePointers, 'brake');
 
   startBtn.addEventListener('click', startNewRun);
   retryBtn.addEventListener('click', startNewRun);
