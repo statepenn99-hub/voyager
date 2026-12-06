@@ -14,6 +14,10 @@
   const BOOST_MULTIPLIER = 2;
   const BRAKE_MULTIPLIER = 0.5;
   const STAR_CONNECT_RADIUS = 24;
+  const MOBILE_SPEED_MULTIPLIER = 0.5;
+  const MOBILE_TARGET_SCALE = 1.15;
+  const MOBILE_MEDIA_QUERY =
+    '(max-width: 900px), (hover: none) and (pointer: coarse), (max-width: 1024px) and (max-height: 520px) and (orientation: landscape)';
   const SHIP_MARGIN_X = 24;
   const SHIP_TOP_MARGIN = 92;
   const SHIP_BOTTOM_MARGIN = 24;
@@ -313,7 +317,7 @@
     sy = clamp(sy, SHIP_TOP_MARGIN + 12, canvas.height - SHIP_BOTTOM_MARGIN - 12);
 
     // Ensure spawn isn't accidentally inside the star's collect radius
-    if (Math.hypot(sx - firstStar.x, sy - firstStar.y) < STAR_CONNECT_RADIUS + 20) {
+    if (Math.hypot(sx - firstStar.x, sy - firstStar.y) < getStarConnectRadius() + 20) {
       sx = clamp(firstStar.x - 75, SHIP_MARGIN_X + 12, canvas.width - SHIP_MARGIN_X - 12);
       sy = clamp(firstStar.y + 65, SHIP_TOP_MARGIN + 12, canvas.height - SHIP_BOTTOM_MARGIN - 12);
     }
@@ -382,6 +386,21 @@
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  function isMobileMode() {
+    if (document.body.classList.contains('has-touch')) {
+      return true;
+    }
+    return typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+  }
+
+  function getTargetScale() {
+    return isMobileMode() ? MOBILE_TARGET_SCALE : 1;
+  }
+
+  function getStarConnectRadius() {
+    return STAR_CONNECT_RADIUS * getTargetScale();
   }
 
   function isBoostActive() {
@@ -550,6 +569,9 @@
       const ny = dy / length;
 
       let speed = BASE_SPEED;
+      if (isMobileMode()) {
+        speed *= MOBILE_SPEED_MULTIPLIER;
+      }
       if (isBoostActive()) {
         speed *= BOOST_MULTIPLIER;
       }
@@ -575,7 +597,7 @@
     const targetStar = constellation.stars[nextStarIndex];
     if (targetStar) {
       const dist = Math.hypot(ship.x - targetStar.x, ship.y - targetStar.y);
-      if (dist <= STAR_CONNECT_RADIUS) {
+      if (dist <= getStarConnectRadius()) {
         emitParticles(targetStar.x, targetStar.y, '#00f0ff', 16, 2.8);
         emitParticles(targetStar.x, targetStar.y, '#ffd447', 8, 2.0);
         score += 100;
@@ -708,8 +730,9 @@
 
       ctx.save();
       if (isTarget) {
+        const targetScale = getTargetScale();
         const pulse = 1 + 0.22 * Math.sin(nowSec * 6.5);
-        const outerRadius = 18 * pulse;
+        const outerRadius = 18 * targetScale * pulse;
 
         // Pulsing beacon rings
         ctx.strokeStyle = '#ffd447';
@@ -726,7 +749,7 @@
         ctx.rotate(nowSec * 1.8);
         ctx.strokeStyle = '#ff2ebd';
         ctx.lineWidth = 2;
-        const r = 24;
+        const r = 24 * targetScale;
         for (let q = 0; q < 4; q += 1) {
           ctx.rotate(Math.PI / 2);
           ctx.beginPath();
@@ -740,7 +763,7 @@
         ctx.shadowColor = '#ffd447';
         ctx.shadowBlur = 16;
         ctx.beginPath();
-        ctx.arc(star.x, star.y, 7.5, 0, Math.PI * 2);
+        ctx.arc(star.x, star.y, 7.5 * targetScale, 0, Math.PI * 2);
         ctx.fill();
 
         // Clear NEXT label
@@ -748,7 +771,7 @@
         ctx.font = 'bold 11px "Courier New", monospace';
         ctx.fillStyle = '#ffd447';
         ctx.textAlign = 'center';
-        ctx.fillText('NEXT', star.x, star.y - 28);
+        ctx.fillText('NEXT', star.x, star.y - Math.round(28 * targetScale));
       } else if (isConnected) {
         ctx.fillStyle = '#00f0ff';
         ctx.shadowColor = '#00f0ff';
