@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello, World(s)!</title>
+  <style>
+    :root {
+      --bg-deep: #070b18;
+      --bg-nebula: #101935;
+      --card-bg: rgba(16, 24, 48, 0.78);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f4f7ff;
+      --text-muted: #a6b4d0;
+      --accent: #6ec6ff;
+      --accent-strong: #3ea6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(72, 118, 255, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(168, 85, 247, 0.14), transparent 45%),
+        radial-gradient(ellipse at bottom, var(--bg-nebula) 0%, var(--bg-deep) 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle pure-CSS starfield */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-repeat: repeat;
+    }
+
+    body::before {
+      background-image:
+        radial-gradient(1.5px 1.5px at 24px 36px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 90px 140px, rgba(255, 255, 255, 0.55), transparent),
+        radial-gradient(1.5px 1.5px at 180px 70px, rgba(190, 225, 255, 0.7), transparent),
+        radial-gradient(1px 1px at 250px 190px, rgba(255, 255, 255, 0.5), transparent);
+      background-size: 300px 240px;
+      opacity: 0.75;
+    }
+
+    body::after {
+      background-image:
+        radial-gradient(1px 1px at 55px 80px, rgba(255, 255, 255, 0.65), transparent),
+        radial-gradient(2px 2px at 150px 210px, rgba(255, 240, 200, 0.65), transparent),
+        radial-gradient(1px 1px at 290px 40px, rgba(255, 255, 255, 0.45), transparent);
+      background-size: 340px 280px;
+      opacity: 0.6;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 660px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 28px 28px 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(110, 198, 255, 0.12);
+      border: 1px solid rgba(110, 198, 255, 0.25);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 12px 16px;
+    }
+
+    .planet-viewport {
+      width: 220px;
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .planet-orb {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      position: relative;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+      animation: float 5s ease-in-out infinite;
+    }
+
+    .planet-orb.switching {
+      transform: scale(0.84) rotate(-8deg);
+      opacity: 0.65;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* Optional planetary rings */
+    .planet-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 214px;
+      height: 54px;
+      transform: translate(-50%, -50%) rotate(-16deg);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .planet-ring.visible-saturn {
+      opacity: 1;
+      border: 12px solid rgba(235, 206, 152, 0.72);
+      box-shadow:
+        inset 0 0 0 4px rgba(173, 140, 92, 0.55),
+        0 0 10px rgba(235, 206, 152, 0.2);
+    }
+
+    .planet-ring.visible-uranus {
+      opacity: 0.75;
+      width: 188px;
+      height: 44px;
+      transform: translate(-50%, -50%) rotate(72deg);
+      border: 3px solid rgba(180, 238, 245, 0.48);
+    }
+
+    /* Front-arc mask so the planet looks 3D inside its ring */
+    .planet-cap {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: inherit;
+      clip-path: inset(0 0 50% 0);
+      pointer-events: none;
+    }
+
+    .greeting {
+      font-size: clamp(1.5rem, 3.5vw, 2rem);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .planet-blurb {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+      max-width: 490px;
+      min-height: 3em;
+      margin-bottom: 18px;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 22px;
+    }
+
+    .fact {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+
+    .fact-label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .fact-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4db5ff, #3b82f6);
+      color: #041024;
+      font-weight: 700;
+      font-size: 0.98rem;
+      padding: 12px 22px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 28px rgba(59, 130, 246, 0.5);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 12px 18px;
+      border-radius: 12px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .planet-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .planet-pill {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .planet-pill:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .planet-pill[aria-pressed="true"] {
+      color: var(--text-main);
+      background: rgba(110, 198, 255, 0.18);
+      border-color: rgba(110, 198, 255, 0.55);
+    }
+
+    .pill-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        padding: 22px 16px 18px;
+      }
+      .facts {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <span class="eyebrow">Solar System Tour</span>
+      <h1>Hello, World(s)!</h1>
+      <p class="subtitle">Click a button to hop across the eight planets of our solar system.</p>
+    </header>
+
+    <section class="stage" aria-live="polite">
+      <div class="planet-viewport">
+        <div id="planet-orb" class="planet-orb" aria-hidden="true">
+          <div id="planet-ring" class="planet-ring"></div>
+          <div class="planet-cap"></div>
+        </div>
+      </div>
+
+      <h2 id="greeting" class="greeting">Hello, Earth!</h2>
+      <p id="blurb" class="planet-blurb"></p>
+
+      <div class="facts">
+        <div class="fact">
+          <span class="fact-label">Distance from Sun</span>
+          <span id="fact-distance" class="fact-value"></span>
+        </div>
+        <div class="fact">
+          <span class="fact-label">Day Length</span>
+          <span id="fact-day" class="fact-value"></span>
+        </div>
+        <div class="fact">
+          <span class="fact-label">Known Moons</span>
+          <span id="fact-moons" class="fact-value"></span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="next-btn" class="btn-primary" type="button">
+          Visit Next Planet &rarr;
+        </button>
+        <button id="random-btn" class="btn-secondary" type="button">
+          Surprise Me
+        </button>
+      </div>
+    </section>
+
+    <nav class="planet-nav" aria-label="Choose a planet">
+      <!-- Planet buttons injected by JS -->
+    </nav>
+  </main>
+
+  <script>
+    const PLANETS = [
+      {
+        name: "Mercury",
+        greeting: "Hello, Mercury!",
+        blurb: "The smallest and innermost planet, zipping around the Sun in just 88 Earth days.",
+        distance: "0.39 AU",
+        day: "59 Earth days",
+        moons: "0",
+        dot: "#b8b3ad",
+        background:
+          "radial-gradient(circle at 32% 30%, #e5dfd7 0%, #9b958e 52%, #4a4642 100%)",
+        glow: "0 0 32px rgba(184, 179, 173, 0.28)",
+        ring: ""
+      },
+      {
+        name: "Venus",
+        greeting: "Hello, Venus!",
+        blurb: "Wrapped in thick golden clouds, Venus is the hottest planet and spins backward.",
+        distance: "0.72 AU",
+        day: "243 Earth days",
+        moons: "0",
+        dot: "#e6b86a",
+        background:
+          "radial-gradient(circle at 32% 28%, #ffe7b3 0%, #d89b48 54%, #6e4516 100%)",
+        glow: "0 0 38px rgba(230, 184, 106, 0.35)",
+        ring: ""
+      },
+      {
+        name: "Earth",
+        greeting: "Hello, Earth!",
+        blurb: "Our home world — a blue marble teeming with oceans, clouds, and life.",
+        distance: "1.00 AU",
+        day: "24 hours",
+        moons: "1",
+        dot: "#4da6ff",
+        background:
+          "radial-gradient(circle at 60% 35%, rgba(92, 198, 122, 0.85) 0 14%, transparent 15%)," +
+          "radial-gradient(circle at 38% 62%, rgba(84, 184, 114, 0.8) 0 18%, transparent 19%)," +
+          "radial-gradient(circle at 30% 28%, #9be0ff 0%, #2b7de9 52%, #0c2b6b 100%)",
+        glow: "0 0 42px rgba(77, 166, 255, 0.42)",
+        ring: ""
+      },
+      {
+        name: "Mars",
+        greeting: "Hello, Mars!",
+        blurb: "The Red Planet, home to towering volcano Olympus Mons and dusty canyonlands.",
+        distance: "1.52 AU",
+        day: "24.6 hours",
+        moons: "2",
+        dot: "#df6b47",
+        background:
+          "radial-gradient(circle at 32% 28%, #ffae8a 0%, #c94e2c 55%, #5c1c0c 100%)",
+        glow: "0 0 38px rgba(223, 107, 71, 0.38)",
+        ring: ""
+      },
+      {
+        name: "Jupiter",
+        greeting: "Hello, Jupiter!",
+        blurb: "The giant of the solar system, swirling with cloud bands and a centuries-old storm.",
+        distance: "5.20 AU",
+        day: "9.9 hours",
+        moons: "95",
+        dot: "#d9a066",
+        background:
+          "radial-gradient(ellipse 20% 12% at 62% 58%, #cf5736 0%, #b84225 70%, transparent 72%)," +
+          "repeating-linear-gradient(174deg, rgba(245, 224, 196, 0.55) 0 12px, rgba(196, 134, 84, 0.55) 12px 24px, rgba(154, 96, 56, 0.5) 24px 32px)," +
+          "radial-gradient(circle at 32% 30%, #f5dfc1 0%, #c68d57 58%, #5e3b1f 100%)",
+        glow: "0 0 40px rgba(217, 160, 102, 0.34)",
+        ring: ""
+      },
+      {
+        name: "Saturn",
+        greeting: "Hello, Saturn!",
+        blurb: "Famous for its dazzling icy rings, Saturn is light enough to float in water (if you had a big enough tub).",
+        distance: "9.58 AU",
+        day: "10.7 hours",
+        moons: "146",
+        dot: "#e6c98a",
+        background:
+          "repeating-linear-gradient(176deg, rgba(255, 244, 214, 0.32) 0 10px, rgba(210, 178, 120, 0.32) 10px 20px)," +
+          "radial-gradient(circle at 32% 28%, #faecc7 0%, #cfa968 58%, #695027 100%)",
+        glow: "0 0 38px rgba(230, 201, 138, 0.35)",
+        ring: "visible-saturn"
+      },
+      {
+        name: "Uranus",
+        greeting: "Hello, Uranus!",
+        blurb: "An icy cyan world that rolls around the Sun tipped almost completely on its side.",
+        distance: "19.2 AU",
+        day: "17.2 hours",
+        moons: "28",
+        dot: "#7ce0e6",
+        background:
+          "radial-gradient(circle at 32% 28%, #d2fbff 0%, #6acdd6 55%, #206773 100%)",
+        glow: "0 0 38px rgba(124, 224, 230, 0.36)",
+        ring: "visible-uranus"
+      },
+      {
+        name: "Neptune",
+        greeting: "Hello, Neptune!",
+        blurb: "A deep cobalt ice giant whipped by the fastest supersonic winds in the solar system.",
+        distance: "30.1 AU",
+        day: "16.1 hours",
+        moons: "16",
+        dot: "#4b7bec",
+        background:
+          "radial-gradient(circle at 32% 28%, #93b8ff 0%, #2f5fd0 56%, #0d2163 100%)",
+        glow: "0 0 42px rgba(75, 123, 236, 0.45)",
+        ring: ""
+      }
+    ];
+
+    let currentIndex = 2; // Start on Earth
+
+    const orbEl = document.getElementById("planet-orb");
+    const ringEl = document.getElementById("planet-ring");
+    const greetingEl = document.getElementById("greeting");
+    const blurbEl = document.getElementById("blurb");
+    const distanceEl = document.getElementById("fact-distance");
+    const dayEl = document.getElementById("fact-day");
+    const moonsEl = document.getElementById("fact-moons");
+    const nextBtn = document.getElementById("next-btn");
+    const randomBtn = document.getElementById("random-btn");
+    const navEl = document.querySelector(".planet-nav");
+
+    function renderNav() {
+      navEl.innerHTML = "";
+      PLANETS.forEach((planet, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "planet-pill";
+        btn.setAttribute("aria-pressed", String(index === currentIndex));
+        btn.innerHTML = `<span class="pill-dot" style="background:${planet.dot}"></span>${planet.name}`;
+        btn.addEventListener("click", () => visitPlanet(index));
+        navEl.appendChild(btn);
+      });
+    }
+
+    function applyPlanet(index) {
+      const planet = PLANETS[index];
+      currentIndex = index;
+
+      orbEl.style.background = planet.background;
+      orbEl.style.boxShadow = planet.glow;
+      ringEl.className = "planet-ring" + (planet.ring ? " " + planet.ring : "");
+
+      greetingEl.textContent = planet.greeting;
+      blurbEl.textContent = planet.blurb;
+      distanceEl.textContent = planet.distance;
+      dayEl.textContent = planet.day;
+      moonsEl.textContent = planet.moons;
+
+      const pills = navEl.querySelectorAll(".planet-pill");
+      pills.forEach((pill, i) => {
+        pill.setAttribute("aria-pressed", String(i === index));
+      });
+    }
+
+    function visitPlanet(index) {
+      if (index === currentIndex) return;
+      orbEl.classList.add("switching");
+      window.setTimeout(() => {
+        applyPlanet(index);
+        orbEl.classList.remove("switching");
+      }, 160);
+    }
+
+    nextBtn.addEventListener("click", () => {
+      const nextIndex = (currentIndex + 1) % PLANETS.length;
+      visitPlanet(nextIndex);
+    });
+
+    randomBtn.addEventListener("click", () => {
+      let randomIndex = currentIndex;
+      while (randomIndex === currentIndex) {
+        randomIndex = Math.floor(Math.random() * PLANETS.length);
+      }
+      visitPlanet(randomIndex);
+    });
+
+    renderNav();
+    applyPlanet(currentIndex);
+  </script>
+</body>
+</html>
