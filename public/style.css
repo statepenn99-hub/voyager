@@ -1,0 +1,293 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+  --bg-space: #040610;
+  --bg-nebula: #0c1328;
+  --cabinet-border: #1e2d5a;
+  --neon-cyan: #00f0ff;
+  --neon-magenta: #ff2ebd;
+  --neon-gold: #ffd447;
+  --neon-green: #39ff88;
+  --neon-red: #ff4769;
+  --text-light: #eef4ff;
+  --text-muted: #9eb0d6;
+  --overlay-bg: rgba(5, 9, 22, 0.9);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(0, 240, 255, 0.09), transparent 45%),
+    radial-gradient(circle at 82% 80%, rgba(255, 46, 189, 0.09), transparent 45%),
+    radial-gradient(ellipse at center, var(--bg-nebula) 0%, var(--bg-space) 75%);
+  color: var(--text-light);
+  font-family: 'Courier New', Courier, monospace;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-x: hidden;
+}
+
+.arcade-wrapper {
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.game-container {
+  position: relative;
+  width: 100%;
+  max-width: 840px;
+  aspect-ratio: 4 / 3;
+  min-height: 540px;
+  background: #03050d;
+  border: 2px solid var(--neon-cyan);
+  border-radius: 14px;
+  box-shadow:
+    0 0 24px rgba(0, 240, 255, 0.22),
+    inset 0 0 36px rgba(0, 240, 255, 0.08);
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Subtle CRT scanline texture over canvas */
+.scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 2;
+}
+
+/* Overlays */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 28px;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(5px);
+  text-align: center;
+  overflow-y: auto;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  width: 100%;
+  max-width: 680px;
+  max-height: 100%;
+  padding: 24px 28px;
+  border: 1.5px solid rgba(0, 240, 255, 0.45);
+  border-radius: 12px;
+  background: rgba(8, 14, 34, 0.88);
+  box-shadow: 0 0 28px rgba(0, 240, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.overlay-card--fail {
+  border-color: rgba(255, 71, 105, 0.65);
+  box-shadow: 0 0 28px rgba(255, 71, 105, 0.18);
+}
+
+.overlay-card--win {
+  border-color: rgba(57, 255, 136, 0.65);
+  box-shadow: 0 0 32px rgba(57, 255, 136, 0.18);
+}
+
+.arcade-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(1.15rem, 2.8vw, 1.8rem);
+  line-height: 1.35;
+  letter-spacing: 0.06em;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.65);
+  text-transform: uppercase;
+}
+
+.arcade-title--fail {
+  color: var(--neon-red);
+  text-shadow: 0 0 12px rgba(255, 71, 105, 0.65);
+}
+
+.arcade-title--win {
+  color: var(--neon-green);
+  text-shadow: 0 0 12px rgba(57, 255, 136, 0.65);
+}
+
+.narrative {
+  width: 100%;
+  max-width: 600px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: clamp(0.82rem, 1.5vw, 0.96rem);
+  line-height: 1.5;
+  color: var(--text-light);
+  text-align: center;
+}
+
+.narrative p {
+  margin-bottom: 0.95em;
+}
+
+.narrative p:last-child {
+  margin-bottom: 0;
+}
+
+.alien-portrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px auto 12px;
+  filter: drop-shadow(0 0 14px rgba(57, 255, 136, 0.45));
+  animation: alienBob 3.2s ease-in-out infinite;
+}
+
+.alien-portrait svg {
+  width: 112px;
+  height: 112px;
+  display: block;
+}
+
+@keyframes alienBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.score-banner {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.75rem, 1.7vw, 0.95rem);
+  color: var(--neon-gold);
+  text-shadow: 0 0 10px rgba(255, 212, 71, 0.55);
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 212, 71, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 212, 71, 0.08);
+}
+
+.arcade-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+  line-height: 1.4;
+  padding: 13px 22px;
+  border-radius: 8px;
+  border: 2px solid var(--neon-cyan);
+  background: rgba(0, 240, 255, 0.14);
+  color: var(--neon-cyan);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.28);
+}
+
+.arcade-btn:hover {
+  background: var(--neon-cyan);
+  color: #040814;
+  transform: translateY(-2px);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.65);
+}
+
+.arcade-btn:active {
+  transform: translateY(0);
+}
+
+.arcade-btn--fail {
+  border-color: var(--neon-red);
+  color: var(--neon-red);
+  background: rgba(255, 71, 105, 0.14);
+  box-shadow: 0 0 14px rgba(255, 71, 105, 0.28);
+}
+
+.arcade-btn--fail:hover {
+  background: var(--neon-red);
+  color: #08040a;
+  box-shadow: 0 0 22px rgba(255, 71, 105, 0.65);
+}
+
+.arcade-btn--win {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+  background: rgba(57, 255, 136, 0.14);
+  box-shadow: 0 0 14px rgba(57, 255, 136, 0.28);
+}
+
+.arcade-btn--win:hover {
+  background: var(--neon-green);
+  color: #031209;
+  box-shadow: 0 0 22px rgba(57, 255, 136, 0.65);
+}
+
+.controls-footer {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.controls-footer kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 4px;
+  background: rgba(0, 240, 255, 0.08);
+  color: var(--neon-cyan);
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 700px) {
+  .game-container {
+    min-height: 460px;
+  }
+
+  .overlay {
+    padding: 14px;
+  }
+
+  .overlay-card {
+    padding: 16px 14px;
+    gap: 10px;
+  }
+
+  .alien-portrait svg {
+    width: 88px;
+    height: 88px;
+  }
+}

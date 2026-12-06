@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voyager — Zodiac Constellation Explorer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="arcade-wrapper">
+    <div class="game-container" id="game-container">
+      <canvas id="game-canvas" width="840" height="630" aria-label="Voyager space exploration canvas"></canvas>
+      <div class="scanlines" aria-hidden="true"></div>
+
+      <!-- Start Screen Overlay -->
+      <section id="start-screen" class="overlay" aria-labelledby="start-title">
+        <div class="overlay-card">
+          <h1 id="start-title" class="arcade-title">VOYAGER</h1>
+          <div class="narrative">
+            <p>Astronaut 311-C,</p>
+            <p>As humanity's best pilot, you have been selected for a crucial, top-secret mission: to find extraterrestrial life.</p>
+            <p>To do this, you must pilot your spacecraft between the stars of the 12 Zodiac constellations, as they appear. With each new constellation, you will have less time to connect the points. You must connect all of the constellations within the time limit to discover our intergalactic friends.</p>
+            <p>Use your arrow keys to move the spacecraft. Press SHIFT to speed up and Z to slow down.</p>
+            <p>Good luck, and bon voyage!</p>
+          </div>
+          <button id="start-btn" class="arcade-btn" type="button">Launch Mission</button>
+        </div>
+      </section>
+
+      <!-- Fail Screen Overlay -->
+      <section id="fail-screen" class="overlay hidden" aria-labelledby="fail-title">
+        <div class="overlay-card overlay-card--fail">
+          <h2 id="fail-title" class="arcade-title arcade-title--fail">SIGNAL LOST</h2>
+          <div class="narrative">
+            <p>You have failed your mission, Astronaut 311-A. Humanity remains alone among the stars. Unless you choose to try again...</p>
+          </div>
+          <button id="retry-btn" class="arcade-btn arcade-btn--fail" type="button">Try Again</button>
+        </div>
+      </section>
+
+      <!-- Win / Mission Success Screen Overlay -->
+      <section id="win-screen" class="overlay hidden" aria-labelledby="win-title">
+        <div class="overlay-card overlay-card--win">
+          <h2 id="win-title" class="arcade-title arcade-title--win">FIRST CONTACT!</h2>
+          <div class="narrative">
+            <p>Hello, traveler. I am Zarg 966-Z. Welcome to Zargaborg!</p>
+          </div>
+
+          <div class="alien-portrait" aria-label="Zarg 966-Z of Zargaborg">
+            <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Portrait of Zarg 966-Z, a three-eyed neon alien in a biosphere bubble">
+              <defs>
+                <radialGradient id="biosphereGlow" cx="40%" cy="32%" r="65%">
+                  <stop offset="0%" stop-color="#9effd6" stop-opacity="0.28" />
+                  <stop offset="70%" stop-color="#00f0ff" stop-opacity="0.12" />
+                  <stop offset="100%" stop-color="#ff2ebd" stop-opacity="0.32" />
+                </radialGradient>
+                <linearGradient id="zargSkin" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#7cff6b" />
+                  <stop offset="55%" stop-color="#2ee59d" />
+                  <stop offset="100%" stop-color="#0ea5a4" />
+                </linearGradient>
+                <linearGradient id="zargSuit" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ff2ebd" />
+                  <stop offset="100%" stop-color="#6b21a8" />
+                </linearGradient>
+              </defs>
+
+              <!-- Biosphere Dome -->
+              <circle cx="80" cy="80" r="74" fill="url(#biosphereGlow)" stroke="#00f0ff" stroke-width="2" stroke-dasharray="6 4" />
+              <!-- Floating Oxygen Bubbles -->
+              <circle cx="24" cy="52" r="5" fill="none" stroke="#9effd6" stroke-width="1.5" opacity="0.8" />
+              <circle cx="136" cy="44" r="3.5" fill="none" stroke="#00f0ff" stroke-width="1.5" opacity="0.8" />
+              <circle cx="132" cy="108" r="6" fill="none" stroke="#9effd6" stroke-width="1.5" opacity="0.7" />
+              <circle cx="28" cy="112" r="3" fill="#9effd6" opacity="0.65" />
+
+              <!-- Side Antennae / Ear Frills -->
+              <path d="M40 76 Q16 58 22 40" fill="none" stroke="#39ff88" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="22" cy="39" r="5" fill="#ffd447" />
+              <path d="M120 76 Q144 58 138 40" fill="none" stroke="#39ff88" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="138" cy="39" r="5" fill="#ff2ebd" />
+
+              <!-- Top Eye Stalk -->
+              <path d="M80 42 Q84 22 80 16" fill="none" stroke="#2ee59d" stroke-width="5" stroke-linecap="round" />
+              <circle cx="80" cy="16" r="10" fill="#eef4ff" stroke="#0b1224" stroke-width="2" />
+              <circle cx="81" cy="16" r="4.5" fill="#ff2ebd" />
+              <circle cx="82.5" cy="14.5" r="1.6" fill="#ffffff" />
+
+              <!-- Cosmic Space Suit Shoulders & Tentacles -->
+              <path d="M44 138 Q48 106 80 106 Q112 106 116 138 Z" fill="url(#zargSuit)" stroke="#ffd447" stroke-width="2" />
+              <path d="M52 136 Q38 144 34 130" fill="none" stroke="#2ee59d" stroke-width="5" stroke-linecap="round" />
+              <path d="M108 136 Q122 144 126 130" fill="none" stroke="#2ee59d" stroke-width="5" stroke-linecap="round" />
+              <circle cx="80" cy="123" r="6" fill="#00f0ff" stroke="#ffd447" stroke-width="1.8" />
+
+              <!-- Alien Head (Bulbous Pear Shape) -->
+              <path d="M44 74 C42 46, 118 46, 116 74 C114 96, 98 112, 80 112 C62 112, 46 96, 44 74 Z" fill="url(#zargSkin)" stroke="#0d3b36" stroke-width="2" />
+
+              <!-- Cheek Spots -->
+              <circle cx="53" cy="84" r="3" fill="#0ea5a4" opacity="0.6" />
+              <circle cx="107" cy="83" r="3" fill="#0ea5a4" opacity="0.6" />
+
+              <!-- Asymmetric Main Eyes -->
+              <ellipse cx="63" cy="69" rx="11" ry="13" fill="#070d1f" />
+              <ellipse cx="63" cy="69" rx="7" ry="9" fill="#00f0ff" />
+              <circle cx="65" cy="66" r="3" fill="#070d1f" />
+              <circle cx="66.5" cy="64.5" r="1.5" fill="#ffffff" />
+
+              <ellipse cx="97" cy="71" rx="9" ry="10.5" fill="#070d1f" />
+              <ellipse cx="97" cy="71" rx="5.5" ry="7" fill="#ffd447" />
+              <circle cx="96" cy="69" r="2.6" fill="#070d1f" />
+              <circle cx="97.5" cy="67.5" r="1.3" fill="#ffffff" />
+
+              <!-- Quirky Zig-Zag Grin & Fang -->
+              <path d="M62 91 Q72 103 82 95 Q91 102 99 89" fill="none" stroke="#070d1f" stroke-width="3.2" stroke-linecap="round" />
+              <polygon points="71,95 75,95 73,100" fill="#ffffff" />
+            </svg>
+          </div>
+
+          <div class="narrative">
+            <p>I just pumped some fresh oxygen into my biosphere! So come on in, kick your boots off, and tell me all about your travels.</p>
+          </div>
+
+          <div id="win-score-display" class="score-banner">FINAL SCORE: 0</div>
+          <button id="continue-btn" class="arcade-btn arcade-btn--win" type="button">Continue to Leaderboard</button>
+        </div>
+      </section>
+
+      <!-- Leaderboard Screen Overlay (Populated/managed by leaderboard.js) -->
+      <section id="leaderboard-screen" class="overlay hidden" aria-labelledby="leaderboard-title">
+        <div class="overlay-card">
+          <h2 id="leaderboard-title" class="arcade-title">GALACTIC LEADERBOARD</h2>
+        </div>
+      </section>
+    </div>
+
+    <p class="controls-footer">
+      Controls: <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> Move &bull;
+      <kbd>SHIFT</kbd> Boost (2x) &bull;
+      <kbd>Z</kbd> Brake (0.5x)
+    </p>
+  </main>
+
+  <!-- Firebase Hosting Reserved SDK Scripts -->
+  <script defer src="/__/firebase/12.8.0/firebase-app-compat.js"></script>
+  <script defer src="/__/firebase/12.8.0/firebase-auth-compat.js"></script>
+  <script defer src="/__/firebase/12.8.0/firebase-firestore-compat.js"></script>
+  <script defer src="/__/firebase/init.js"></script>
+
+  <!-- Voyager Game Modules -->
+  <script defer src="game.js"></script>
+  <script defer src="leaderboard.js"></script>
+</body>
+</html>
