@@ -194,6 +194,16 @@
   const startBtn = document.getElementById('start-btn');
   const retryBtn = document.getElementById('retry-btn');
   const continueBtn = document.getElementById('continue-btn');
+  const touchDpad = document.getElementById('touch-dpad');
+  const touchBoostBtn = document.getElementById('touch-boost-btn');
+  const touchBrakeBtn = document.getElementById('touch-brake-btn');
+  const toggleTouchBtn = document.getElementById('toggle-touch-btn');
+  const dpadButtons = {
+    up: touchDpad ? touchDpad.querySelector('[data-dir="up"]') : null,
+    down: touchDpad ? touchDpad.querySelector('[data-dir="down"]') : null,
+    left: touchDpad ? touchDpad.querySelector('[data-dir="left"]') : null,
+    right: touchDpad ? touchDpad.querySelector('[data-dir="right"]') : null,
+  };
 
   // Game State
   let gameState = STATES.START;
@@ -217,6 +227,17 @@
 
   const keysDown = new Set();
   let shiftHeld = false;
+  const touchInput = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    boost: false,
+    brake: false,
+  };
+  let dpadPointerId = null;
+  const boostPointers = new Set();
+  const brakePointers = new Set();
   let particles = [];
   const bgStars = createBackgroundStars(130);
 
@@ -251,6 +272,11 @@
   function setGameState(nextState) {
     gameState = nextState;
     window.Voyager.state = nextState;
+    document.body.dataset.gameState = nextState;
+
+    if (nextState !== STATES.PLAYING) {
+      clearTouchInputs();
+    }
 
     const screens = [
       [startScreen, nextState === STATES.START],
@@ -360,11 +386,81 @@
   }
 
   function isBoostActive() {
-    return shiftHeld || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+    return shiftHeld || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') || touchInput.boost;
   }
 
   function isBrakeActive() {
-    return keysDown.has('KeyZ');
+    return keysDown.has('KeyZ') || touchInput.brake;
+  }
+
+  function syncTouchButtonsUI() {
+    Object.keys(dpadButtons).forEach((dir) => {
+      const btn = dpadButtons[dir];
+      if (btn) {
+        btn.classList.toggle('is-active', Boolean(touchInput[dir]));
+      }
+    });
+    if (touchBoostBtn) {
+      touchBoostBtn.classList.toggle('is-active', touchInput.boost);
+    }
+    if (touchBrakeBtn) {
+      touchBrakeBtn.classList.toggle('is-active', touchInput.brake);
+    }
+  }
+
+  function clearTouchInputs() {
+    dpadPointerId = null;
+    boostPointers.clear();
+    brakePointers.clear();
+    touchInput.up = false;
+    touchInput.down = false;
+    touchInput.left = false;
+    touchInput.right = false;
+    touchInput.boost = false;
+    touchInput.brake = false;
+    syncTouchButtonsUI();
+  }
+
+  function updateDpadFromPoint(clientX, clientY) {
+    if (!touchDpad) return;
+    const rect = touchDpad.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+
+    touchInput.up = false;
+    touchInput.down = false;
+    touchInput.left = false;
+    touchInput.right = false;
+
+    if (dist >= 10) {
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg >= -22.5 && deg < 22.5) {
+        touchInput.right = true;
+      } else if (deg >= 22.5 && deg < 67.5) {
+        touchInput.down = true;
+        touchInput.right = true;
+      } else if (deg >= 67.5 && deg < 112.5) {
+        touchInput.down = true;
+      } else if (deg >= 112.5 && deg < 157.5) {
+        touchInput.down = true;
+        touchInput.left = true;
+      } else if (deg >= 157.5 || deg < -157.5) {
+        touchInput.left = true;
+      } else if (deg >= -157.5 && deg < -112.5) {
+        touchInput.up = true;
+        touchInput.left = true;
+      } else if (deg >= -112.5 && deg < -67.5) {
+        touchInput.up = true;
+      } else if (deg >= -67.5 && deg < -22.5) {
+        touchInput.up = true;
+        touchInput.right = true;
+      }
+    }
+
+    syncTouchButtonsUI();
   }
 
   function emitParticles(x, y, color, count, speedScale = 2.2) {
@@ -441,13 +537,13 @@
       return;
     }
 
-    // 8-Way Direct ship physics
+    // 8-Way Direct ship physics (keyboard arrows + touch D-pad)
     let dx = 0;
     let dy = 0;
-    if (keysDown.has('ArrowLeft')) dx -= 1;
-    if (keysDown.has('ArrowRight')) dx += 1;
-    if (keysDown.has('ArrowUp')) dy -= 1;
-    if (keysDown.has('ArrowDown')) dy += 1;
+    if (keysDown.has('ArrowLeft') || touchInput.left) dx -= 1;
+    if (keysDown.has('ArrowRight') || touchInput.right) dx += 1;
+    if (keysDown.has('ArrowUp') || touchInput.up) dy -= 1;
+    if (keysDown.has('ArrowDown') || touchInput.down) dy += 1;
 
     if (dx !== 0 || dy !== 0) {
       const length = Math.hypot(dx, dy);
@@ -940,7 +1036,85 @@
   window.addEventListener('blur', () => {
     keysDown.clear();
     shiftHeld = false;
+    clearTouchInputs();
   });
+
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      document.body.classList.add('has-touch');
+    }
+  }, { passive: true });
+
+  if (touchDpad) {
+    touchDpad.addEventListener('pointerdown', (e) => {
+      if (gameState !== STATES.PLAYING) return;
+      e.preventDefault();
+      dpadPointerId = e.pointerId;
+      try {
+        touchDpad.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore if pointer capture isn't supported
+      }
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+
+    touchDpad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dpadPointerId || gameState !== STATES.PLAYING) return;
+      e.preventDefault();
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+
+    const releaseDpadPointer = (e) => {
+      if (e.pointerId !== dpadPointerId) return;
+      dpadPointerId = null;
+      touchInput.up = false;
+      touchInput.down = false;
+      touchInput.left = false;
+      touchInput.right = false;
+      syncTouchButtonsUI();
+    };
+
+    touchDpad.addEventListener('pointerup', releaseDpadPointer);
+    touchDpad.addEventListener('pointercancel', releaseDpadPointer);
+    touchDpad.addEventListener('lostpointercapture', releaseDpadPointer);
+  }
+
+  function bindHoldButton(btn, pointerSet, key) {
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
+      if (gameState !== STATES.PLAYING) return;
+      e.preventDefault();
+      pointerSet.add(e.pointerId);
+      try {
+        btn.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore if pointer capture isn't supported
+      }
+      touchInput[key] = true;
+      syncTouchButtonsUI();
+    });
+
+    const release = (e) => {
+      if (!pointerSet.has(e.pointerId)) return;
+      pointerSet.delete(e.pointerId);
+      touchInput[key] = pointerSet.size > 0;
+      syncTouchButtonsUI();
+    };
+
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+  }
+
+  bindHoldButton(touchBoostBtn, boostPointers, 'boost');
+  bindHoldButton(touchBrakeBtn, brakePointers, 'brake');
+
+  if (toggleTouchBtn) {
+    toggleTouchBtn.addEventListener('click', () => {
+      const enabled = document.body.classList.toggle('touch-controls-force');
+      toggleTouchBtn.setAttribute('aria-pressed', String(enabled));
+    });
+  }
 
   startBtn.addEventListener('click', startNewRun);
   retryBtn.addEventListener('click', startNewRun);
