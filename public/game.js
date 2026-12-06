@@ -197,7 +197,6 @@
   const touchDpad = document.getElementById('touch-dpad');
   const touchBoostBtn = document.getElementById('touch-boost-btn');
   const touchBrakeBtn = document.getElementById('touch-brake-btn');
-  const toggleTouchBtn = document.getElementById('toggle-touch-btn');
   const dpadButtons = {
     up: touchDpad ? touchDpad.querySelector('[data-dir="up"]') : null,
     down: touchDpad ? touchDpad.querySelector('[data-dir="down"]') : null,
@@ -1108,13 +1107,6 @@
 
   bindHoldButton(touchBoostBtn, boostPointers, 'boost');
   bindHoldButton(touchBrakeBtn, brakePointers, 'brake');
-
-  if (toggleTouchBtn) {
-    toggleTouchBtn.addEventListener('click', () => {
-      const enabled = document.body.classList.toggle('touch-controls-force');
-      toggleTouchBtn.setAttribute('aria-pressed', String(enabled));
-    });
-  }
 
   startBtn.addEventListener('click', startNewRun);
   retryBtn.addEventListener('click', startNewRun);

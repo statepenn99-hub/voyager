@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Voyager — Zodiac Constellation Explorer</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261206" />
 </head>
 <body>
   <main class="arcade-wrapper">
@@ -133,7 +133,7 @@
     </div>
 
     <!-- Mobile / Touch Arrow & Speed Controls (Right-handed: Speed left, Arrows right) -->
-    <section id="touch-controls" class="touch-controls" aria-label="Touch controls">
+    <section id="touch-controls" class="touch-controls" aria-label="Touch controls" hidden>
       <div class="touch-actions" role="group" aria-label="Speed controls">
         <button type="button" id="touch-boost-btn" class="touch-action-btn touch-action-btn--boost" aria-label="Boost 2x speed">
           <span class="touch-action-label">BOOST</span>
@@ -168,7 +168,6 @@
         <kbd>SHIFT</kbd> Boost (2x) &bull;
         <kbd>Z</kbd> Brake (0.5x)
       </span>
-      <button type="button" id="toggle-touch-btn" class="touch-toggle-btn" aria-pressed="false">Touch Pad</button>
     </p>
   </main>
 
@@ -179,7 +178,7 @@
   <script defer src="/__/firebase/init.js"></script>
 
   <!-- Voyager Game Modules -->
-  <script defer src="game.js"></script>
-  <script defer src="leaderboard.js"></script>
+  <script defer src="game.js?v=20261206"></script>
+  <script defer src="leaderboard.js?v=20261206"></script>
 </body>
 </html>

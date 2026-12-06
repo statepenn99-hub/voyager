@@ -279,24 +279,6 @@ body {
   font-size: 0.78rem;
 }
 
-.touch-toggle-btn {
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.76rem;
-  color: var(--neon-cyan);
-  background: rgba(0, 240, 255, 0.08);
-  border: 1px solid rgba(0, 240, 255, 0.35);
-  border-radius: 999px;
-  padding: 4px 10px;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.touch-toggle-btn[aria-pressed="true"] {
-  background: rgba(0, 240, 255, 0.24);
-  border-color: var(--neon-cyan);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
-}
-
 /* Mobile / Touch Arrow & Speed Controls */
 .touch-controls {
   display: none;
@@ -316,8 +298,7 @@ body {
   transition: opacity 0.2s ease;
 }
 
-body.has-touch .touch-controls,
-body.touch-controls-force .touch-controls {
+body.has-touch .touch-controls {
   display: flex;
 }
 
@@ -476,26 +457,22 @@ body:not([data-game-state="PLAYING"]) .touch-actions {
 }
 
 @media (min-width: 701px) and (min-height: 521px) {
-  body.has-touch .game-container,
-  body.touch-controls-force .game-container {
+  body.has-touch .game-container {
     min-height: 0;
     max-width: min(840px, calc((100dvh - 220px) * 4 / 3));
   }
 
-  body.has-touch .touch-controls,
-  body.touch-controls-force .touch-controls {
+  body.has-touch .touch-controls {
     max-width: min(840px, calc((100dvh - 220px) * 4 / 3));
     padding: 8px 14px;
   }
 
-  body.has-touch .touch-dpad,
-  body.touch-controls-force .touch-dpad {
+  body.has-touch .touch-dpad {
     width: 132px;
     height: 132px;
   }
 
-  body.has-touch .touch-action-btn,
-  body.touch-controls-force .touch-action-btn {
+  body.has-touch .touch-action-btn {
     height: 52px;
   }
 }
@@ -503,10 +480,6 @@ body:not([data-game-state="PLAYING"]) .touch-actions {
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   .touch-controls {
     display: flex;
-  }
-
-  .touch-toggle-btn {
-    display: none;
   }
 }
 
