@@ -252,10 +252,22 @@
     gameState = nextState;
     window.Voyager.state = nextState;
 
-    startScreen.classList.toggle('hidden', nextState !== STATES.START);
-    failScreen.classList.toggle('hidden', nextState !== STATES.FAIL);
-    winScreen.classList.toggle('hidden', nextState !== STATES.WIN);
-    leaderboardScreen.classList.toggle('hidden', nextState !== STATES.LEADERBOARD);
+    const screens = [
+      [startScreen, nextState === STATES.START],
+      [failScreen, nextState === STATES.FAIL],
+      [winScreen, nextState === STATES.WIN],
+      [leaderboardScreen, nextState === STATES.LEADERBOARD],
+    ];
+    screens.forEach(([el, visible]) => {
+      if (!el) return;
+      el.classList.toggle('hidden', !visible);
+      el.style.display = '';
+      if (visible) {
+        el.removeAttribute('aria-hidden');
+      } else {
+        el.setAttribute('aria-hidden', 'true');
+      }
+    });
 
     if (nextState === STATES.WIN) {
       winScoreDisplay.textContent = `FINAL SCORE: ${score}`;
@@ -892,6 +904,22 @@
 
     shiftHeld = e.shiftKey;
     keysDown.add(e.code);
+
+    if (e.key === 'Enter' && !e.repeat) {
+      const targetTag = e.target && e.target.tagName;
+      if (targetTag !== 'BUTTON' && targetTag !== 'INPUT') {
+        if (gameState === STATES.START || gameState === STATES.FAIL) {
+          e.preventDefault();
+          startNewRun();
+          return;
+        }
+        if (gameState === STATES.WIN) {
+          e.preventDefault();
+          handleContinueToLeaderboard();
+          return;
+        }
+      }
+    }
 
     // Developer shortcut: Shift + D skips all levels and triggers WIN with a score
     if (

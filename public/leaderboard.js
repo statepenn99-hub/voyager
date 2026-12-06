@@ -22,6 +22,7 @@
 
   let firebaseInitPromise = null;
   let authPromise = null;
+  let emulatorsConfigured = false;
 
   let currentScore = null;
   let canSubmitScore = false;
@@ -77,6 +78,31 @@
     });
   }
 
+  function configureEmulatorsIfLocal(app) {
+    if (emulatorsConfigured) {
+      return;
+    }
+    emulatorsConfigured = true;
+
+    const host = global.location && global.location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') {
+      return;
+    }
+
+    try {
+      const auth = app.auth();
+      if (typeof auth.useEmulator === 'function') {
+        auth.useEmulator('http://' + host + ':9099');
+      }
+      const db = app.firestore();
+      if (typeof db.useEmulator === 'function') {
+        db.useEmulator(host, 8080);
+      }
+    } catch (err) {
+      console.warn('[Voyager Leaderboard] Emulator configuration notice:', err);
+    }
+  }
+
   /**
    * Ensures Firebase App, Auth, and Firestore are loaded and initialized via
    * Firebase Hosting's reserved URLs.
@@ -89,7 +115,9 @@
       typeof global.firebase.app().firestore === 'function' &&
       typeof global.firebase.app().auth === 'function'
     ) {
-      return Promise.resolve(global.firebase.app());
+      const app = global.firebase.app();
+      configureEmulatorsIfLocal(app);
+      return Promise.resolve(app);
     }
 
     if (firebaseInitPromise) {
@@ -113,7 +141,9 @@
         throw new Error('Firebase Hosting auto-initialization unavailable.');
       }
 
-      return global.firebase.app();
+      const app = global.firebase.app();
+      configureEmulatorsIfLocal(app);
+      return app;
     })().catch(function (err) {
       firebaseInitPromise = null;
       throw err;
@@ -369,7 +399,10 @@
     if (!el) return;
     el.classList.add('hidden');
     el.classList.remove('active');
-    el.style.display = 'none';
+    el.style.display = '';
+    if (global.getComputedStyle(el).display !== 'none') {
+      el.style.display = 'none';
+    }
     el.setAttribute('aria-hidden', 'true');
   }
 
